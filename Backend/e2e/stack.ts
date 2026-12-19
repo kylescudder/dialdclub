@@ -345,8 +345,9 @@ export async function startStack({ logDirectory }: { logDirectory: string }) {
       await api?.exited
       api = undefined
     }
-    await startAPI()
+    // Register before starting, so a failed readiness wait still tears down.
     cleanup.push(stopAPI)
+    await startAPI()
 
     const syncName = id + '-sync'
     const adminToken = secret()
@@ -444,8 +445,8 @@ export async function startStack({ logDirectory }: { logDirectory: string }) {
       )
       await run(['docker', 'rm', '-f', syncName]).catch(() => {})
     }
-    await startSync()
     cleanup.push(stopSync)
+    await startSync()
 
     return {
       apiURL,

@@ -1,6 +1,6 @@
 // Beans, brews and the free extraction limit through the real upload route.
 import { describe, expect, test } from 'bun:test'
-import { api, createAccount, upload } from './helpers'
+import { api, createAccount, database, upload } from './helpers'
 
 const read = async (token: string, table: string, id: string) => {
   const response = await api(`/api/data/${table}/${id}`, { token })
@@ -195,7 +195,12 @@ describe('profile name', () => {
           display_name: string | null
         }
       ).display_name
-    const before = await me()
+    // Sign-up copies its name into the profile; clear it to start empty.
+    await database.query(
+      'update profiles set display_name = null where id = $1',
+      [account.id]
+    )
+    expect(await me()).toBeNull()
     expect(
       (
         await api('/api/profile/name', {
@@ -204,6 +209,7 @@ describe('profile name', () => {
         })
       ).status
     ).toBe(200)
+    expect(await me()).toBe('First Name')
     expect(
       (
         await api('/api/profile/name', {
@@ -212,7 +218,7 @@ describe('profile name', () => {
         })
       ).status
     ).toBe(200)
-    expect(await me()).toBe(before?.trim() ? before : 'First Name')
+    expect(await me()).toBe('First Name')
     expect(
       (
         await api('/api/profile/name', {
