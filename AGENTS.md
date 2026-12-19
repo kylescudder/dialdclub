@@ -52,6 +52,16 @@ bun run preview                            # previews the production build
 cd Site && bun run format:check            # check Astro/CSS formatting with Prettier
 ```
 
+End-to-end tests (Docker and, for `--ios`, Xcode with a simulator runtime):
+
+```sh
+cd Backend && bun run test:stack        # disposable Postgres, the built API and pinned PowerSync; API/sync journeys
+cd Backend && bun run test:ios-e2e      # the same stack, then the DialdUITests journeys in a fresh simulator
+cd Backend && bun run test:stack --ios  # both suites against one stack
+```
+
+The backend journeys run in CI (`e2e-backend.yml`). GitHub's macOS runners have no Docker, so the native journeys run locally only. `Scripts/e2e/run-ios.sh` creates and deletes its own simulator and ad-hoc signs the app (`CODE_SIGN_IDENTITY=-`). An unsigned build cannot use the Keychain, so sign-in fails with `NSURLErrorDomain -1013`. Reports, logs and the `.xcresult` go to `Backend/artifacts/e2e/`. Brevo is the only stubbed provider (`Backend/e2e/brevo-fixture.ts`, through the test-only `BREVO_API_URL`); live Apple/Google sign-in, real email, StoreKit purchases and APNs are not covered. CI fails any run below the floors in `Scripts/ci/minimum-tests`, or with a skipped, retried or assertion-free test. `Scripts/check-test-hygiene.sh` bans focused and skipped tests.
+
 `DialdTests` contains focused subscription/quota behavior tests; `Shared*Tests.swift` are identical in every app. There is no iOS linter or formatter configured. The Astro site has `format` and `format:check` scripts under `Site/package.json`; don't invent additional validation commands.
 
 ## Backend
@@ -69,7 +79,7 @@ and PowerSync config together through deploy-core.
   silent reauthentication path.
 - `APIConnector` is the upload boundary. Restricted runtime transactions enforce
   owner RLS, lifetime quota, durable UUID replay rules and tombstones.
-- The app opens `diald-v2.sqlite` directly. Explicit sign-out clears that database.
+- Each account has its own local database, `diald-v2.sqlite.account-<lowercased UUID>.sqlite`. The pre-split `diald-v2.sqlite` is kept only for its original owner (`AuthClient.legacyOwnerID`). Explicit sign-out clears the signed-in account's database.
 - JWT `sub` is the original UUID, issuer is `BETTER_AUTH_URL`, audience is the
   exact public `POWERSYNC_URL`. Sync config is `Backend/deploy/powersync/`.
 - Drizzle migrations are under `Backend/drizzle/`. All authoritative tables have

@@ -39,6 +39,17 @@ schemes:
     test:
       targets:
         - DialdTests
+  # Native end-to-end journeys. Run through `bun run test:ios-e2e`, which
+  # starts the disposable backend first; the Diald scheme's unit tests stay apart.
+  DialdE2E:
+    build:
+      targets:
+        Diald: all
+        DialdUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - DialdUITests
 
 targets:
   Diald:
@@ -153,5 +164,19 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         # Every test file imports the app as `AppUnderTest`.
         OTHER_SWIFT_FLAGS: $(inherited) -module-alias AppUnderTest=Diald
+    dependencies:
+      - target: Diald
+
+  DialdUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: DialdUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: club.diald.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Diald
     dependencies:
       - target: Diald

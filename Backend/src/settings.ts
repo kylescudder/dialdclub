@@ -13,6 +13,8 @@ export function loadSettings(
       BETTER_AUTH_SECRET: z.string().min(32),
       POWERSYNC_URL: z.url(),
       BREVO_API_KEY: z.string().min(1),
+      // End-to-end tests point Brevo at a loopback fixture. Never in production.
+      BREVO_API_URL: z.url().optional(),
       AUTH_EMAIL_FROM: z.email(),
       AUTH_EMAIL_DAILY_LIMIT: z.coerce
         .number()
@@ -45,5 +47,7 @@ export function loadSettings(
       !https.safeParse(value.POWERSYNC_URL).success)
   )
     throw new Error('Production endpoints require HTTPS')
+  if (value.NODE_ENV === 'production' && value.BREVO_API_URL)
+    throw new Error('BREVO_API_URL is for tests only')
   return value
 }

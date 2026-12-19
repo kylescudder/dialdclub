@@ -9,6 +9,21 @@ import { processNotification } from './iap'
 const settings = loadSettings()
 const { db, pool } = connectDatabase(settings.DATABASE_URL)
 const spool = new NotificationSpool(settings.NOTIFICATION_SPOOL)
+const brevoURL = settings.BREVO_API_URL
+// Outside production, tests may send Brevo calls to a loopback fixture.
+const send: typeof fetch = brevoURL
+  ? Object.assign(
+      (input: RequestInfo | URL, init?: RequestInit) =>
+        fetch(
+          String(input).replace(
+            'https://api.brevo.com',
+            brevoURL.replace(/\/$/, '')
+          ),
+          init
+        ),
+      { preconnect: fetch.preconnect }
+    )
+  : fetch
 const auth = createAuth(db, {
   baseURL: settings.BETTER_AUTH_URL,
   secret: settings.BETTER_AUTH_SECRET,
@@ -22,12 +37,16 @@ const auth = createAuth(db, {
     clientSecret: settings.APPLE_CLIENT_SECRET,
     appBundleIdentifier: 'club.diald'
   },
-  sendEmail: createEmailSender(pool, {
-    key: settings.BREVO_API_KEY,
-    from: settings.AUTH_EMAIL_FROM,
-    dailyLimit: settings.AUTH_EMAIL_DAILY_LIMIT,
-    origin: new URL(settings.BETTER_AUTH_URL).origin
-  })
+  sendEmail: createEmailSender(
+    pool,
+    {
+      key: settings.BREVO_API_KEY,
+      from: settings.AUTH_EMAIL_FROM,
+      dailyLimit: settings.AUTH_EMAIL_DAILY_LIMIT,
+      origin: new URL(settings.BETTER_AUTH_URL).origin
+    },
+    send
+  )
 })
 const app = createApplication({
   auth,

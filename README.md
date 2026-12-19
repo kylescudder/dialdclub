@@ -121,6 +121,18 @@ bun run build
 Integration tests migrate and truncate the named test database and create/drop
 additional disposable fixture databases. Never use a production URL.
 
+End-to-end tests start a disposable Postgres, the real API, a pinned PowerSync
+container and a local Brevo stand-in, so they need Docker:
+
+```sh
+cd Backend
+bun run test:stack          # API and sync journeys (also run in CI)
+bun run test:ios-e2e        # the DialdUITests journeys in a fresh simulator
+bun run test:stack --ios    # both, against one stack
+```
+
+Results, logs and screenshots are written to `Backend/artifacts/e2e/`.
+
 The site runs with `bun run dev`, `bun run build` and `bun run preview` from the
 repository root; see [Site/README.md](Site/README.md) for its checks.
 

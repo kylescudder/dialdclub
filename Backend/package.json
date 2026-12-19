@@ -9,6 +9,8 @@
     "build": "bun build src/index.ts --target=bun --outdir=dist --packages=external",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
+    "test:stack": "bun e2e/run.ts",
+    "test:ios-e2e": "bun e2e/run.ts --ios-only",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun scripts/migrate.ts",
     "format": "prettier --write .",
