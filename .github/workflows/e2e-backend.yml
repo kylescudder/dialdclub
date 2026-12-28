@@ -1,4 +1,4 @@
-name: Backend end-to-end
+name: E2E (backend)
 # The real API entry point, PowerSync and PostgreSQL provisioned the way Herman
 # provisions them, driven over HTTP and a real sync client. Native journeys
 # need the same stack plus a simulator; GitHub's macOS runners have no Docker,
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   e2e:
-    name: Backend and sync end-to-end
+    name: E2E (backend)
     # The pinned PowerSync image is Herman's linux/arm64 build, so test it on
     # arm64 like release-backend.yml rather than an image CI cannot run.
     runs-on: ubuntu-24.04-arm
